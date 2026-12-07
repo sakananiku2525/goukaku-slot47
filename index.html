@@ -4429,7 +4429,7 @@ function newRun(pref,gender){
     af:null,sx:null,jx:null,jp:0,cy:0,cq:[],abroad:false,repeat:0,law:false,lawTries:0,fr:{jack:8,seven:2,rush:5,bad:0,pick:true,...slotPrefGet()},offers:0,grad:false,rec:false,recTried:false,route:'',clog:[],lastJ:null,dest:null,job:null}
 }
 const avg=()=>SID.reduce((a,id)=>a+S.st[id],0)/5;
-function devNow(){const y=Math.min(S.year,12),e=9+4.6*y,sd=3+.8*y;return Math.round(cl(50+10*(avg()-e)/sd,25,80)*10)/10}
+function devNow(){const y=Math.min(S.year,12),e=9+4.6*y,sd=4.5+.675*y;return Math.round(cl(50+10*(avg()-e)/sd,25,80)*10)/10}
 function phi(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
 const rankOf=dev=>Math.max(1,Math.round(500000*(1-phi((dev-50)/10))));
 const examDev=tot=>Math.round(cl(50+10*(tot-600)/125,25,80)*10)/10;
@@ -4506,9 +4506,10 @@ function evalGrid3(grid){
   });
   return hits;
 }
-const RUSH_MAX_LEFT=6,RUSH_MAX_YEAR=10;
-// 1年（1回の通常回転＋そこから続くRUSH）でまわせるRUSHは最大10回。残りは最大6回。上限に近づくと上乗せが自然に出なくなる
-function rushRoom(){return Math.max(0,Math.min(RUSH_MAX_LEFT-S.rush,RUSH_MAX_YEAR-(S.rushUsed||0)-S.rush))}
+// 1年（1回の通常回転＋そこから続くRUSH）でまわせるRUSHの上限。ふつうは残り3回・1年で5回まで、上乗せは1回ずつ。ギャンブラー＋とフリーモードは残り6回・1年で10回まで
+const RUSH_MAX_LEFT=6,RUSH_MAX_YEAR=10;// パチンコ台の上限（スロットは下の rushRoom）
+const rushBig=()=>hasA('gambler')||isFree();
+function rushRoom(){const[L,Y]=rushBig()?[6,10]:[3,5];return Math.max(0,Math.min(L-S.rush,Y-(S.rushUsed||0)-S.rush))}
 function applyRushLogic(tier,hitCount=1){
   if(isPachi())return pkRushLogic(tier);
   let rushMsg='';
@@ -4525,12 +4526,12 @@ function applyRushLogic(tier,hitCount=1){
   const room=rushRoom();
   const endMsg=()=>{if(wasRush&&S.rush===0){S.kakuhen=false;rushMsg=`${'RUSH 終了'}（${S.rushUsed}回転）`}};
   if(tier==='seven'&&room>0){
-    const add=Math.min(room,2+hitCount);
+    const add=Math.min(room,rushBig()?2+hitCount:wasRush?1:3);
     S.rush+=add;
     S.kakuhen=true;
     rushMsg=wasRush?`確変RUSH 上乗せ +${add}回！（残り${S.rush}回）`:`777 確変RUSH突入！（${S.rush}回）`;
   }else if(['triple','star','rest'].includes(tier)&&room>0&&R()<rushRate){
-    const add=Math.min(room,1+hitCount);
+    const add=Math.min(room,rushBig()?1+hitCount:wasRush?1:2);
     S.rush+=add;
     rushMsg=wasRush?`${S.kakuhen?'確変':''}RUSH 上乗せ +${add}回！（残り${S.rush}回）`:`大当たり RUSH突入！（${S.rush}回）`;
   }else endMsg();
@@ -5045,6 +5046,7 @@ ${(anyClear()||unlocked('free'))?`<div class="opts2">${anyClear()?`<button class
   <button class="codeb" type="button" id="zukanBtn2">図鑑を見る（学校・大学院・企業）</button>
   <button class="codeb" type="button" id="codeBtn">あいことばを入力する</button><button class="codeb" type="button" id="fxGalBtn">演出ギャラリー</button>
 </div>
+${gameShareHtml()}
 <p class="note2" style="margin-top:14px;font-size:12px">※ 学校・大学・企業などの名前は実在のものを使っていますが、偏差値・ボーダー・合否・内定・出来事はすべてゲーム上の架空の設定です。実在の団体や人物とは関係ありません。</p>
 </div>
 <div class="cab" aria-hidden="true">${bulbs()}
@@ -5054,7 +5056,7 @@ ${(anyClear()||unlocked('free'))?`<div class="opts2">${anyClear()?`<button class
 </div>
 </section>`
 }
-function bindCover(){$('#meoshi')&&($('#meoshi').onclick=()=>{ensureAC();sfx('click');try{localStorage.setItem('uk47-meoshi',String((meoshiLv()+1)%3))}catch(e){}render();toast('目押しモード：'+MEOSHI_LAB[meoshiLv()])});$('#slotonly')&&($('#slotonly').onclick=()=>{ensureAC();sfx('click');slotOnly()});$('#zukanBtn2')&&($('#zukanBtn2').onclick=()=>{ensureAC();sfx('click');showSchoolZukan()});
+function bindCover(){$('#gshcopy')&&($('#gshcopy').onclick=async()=>{sfx('click');try{await navigator.clipboard.writeText(shareURL());toast('URLをコピーした！')}catch(e){toast(shareURL())}});$('#meoshi')&&($('#meoshi').onclick=()=>{ensureAC();sfx('click');try{localStorage.setItem('uk47-meoshi',String((meoshiLv()+1)%3))}catch(e){}render();toast('目押しモード：'+MEOSHI_LAB[meoshiLv()])});$('#slotonly')&&($('#slotonly').onclick=()=>{ensureAC();sfx('click');slotOnly()});$('#zukanBtn2')&&($('#zukanBtn2').onclick=()=>{ensureAC();sfx('click');showSchoolZukan()});
   $('#codeBtn')&&($('#codeBtn').onclick=()=>{ensureAC();sfx('click');codeModal()});
   $('#dailyBtn')&&($('#dailyBtn').onclick=()=>{ensureAC();sfx('click');startDaily()});
   $('#fxGalBtn')&&($('#fxGalBtn').onclick=()=>{ensureAC();sfx('click');fxGallery()});
@@ -6745,9 +6747,13 @@ function lifeScene(){
 ${S.spouse?`<p style="font-weight:800">パートナー：${esc(S.spouse)}</p>`:''}${S.kids.length?`<p style="font-weight:800">子ども：${S.kids.map(k=>esc(k.n)+'（'+k.g+'）').join('、')}</p>`:''}</div>
 ${S.pol?.length?`<p class="card" style="font-weight:800">政治家：${S.pol.map(esc).join(' → ')}</p>`:''}
 ${S.lifeStep===1?'<button class="btn y" type="button" id="polgo" style="width:100%;margin-top:14px">選挙に出る（政治家をめざす）</button>':''}
-<button class="big go" type="button" id="lifego">${S.lifeStep?'人生のまとめへ':'結婚について考える'}</button>
+<button class="big go" type="button" id="lifego">${S.lifeStep?'人生のまとめへ':'人生の分かれ道へ'}</button>
+${S.lifeStep?'':'<button class="btn y" type="button" id="lifeend" style="width:100%;margin-top:10px">ここでゲームを終える（記録に残す）</button>'}
+${shareHtml()}
 <div class="acts" style="margin-top:14px"><button class="btn" type="button" id="lifehome">タイトル（ホーム）に戻る</button></div></section>`;
+  bindShare();
   $('#lifego').onclick=async()=>{if(busy)return;sfx('click');if(S.lifeStep){lifeDone();return}busy=true;await lifeEvents();busy=false;S.lifeStep=1;render()};
+  $('#lifeend')&&($('#lifeend').onclick=async()=>{if(busy)return;sfx('click');const v=await choice('ここでゲームを終える？','結婚や選挙などのその後の人生は見ずに、ここまでの人生を記録に残して終わります。',[{label:'続ける',v:false},{label:'ここで終える',v:true}]);if(v){S.lifeSkip=true;lifeDone()}});
   $('#polgo')&&($('#polgo').onclick=async()=>{if(busy)return;sfx('click');busy=true;await election();busy=false;S.lifeStep=2;render()});
   $('#lifehome')&&($('#lifehome').onclick=async()=>{if(busy)return;sfx('click');const v=await choice('タイトル（ホーム）に戻る？','いまの人生は記録されずに終わります。',[{label:'続ける',v:false},{label:'タイトルに戻る',v:true}]);if(v){S=null;render()}});
 }
@@ -6813,17 +6819,20 @@ async function election(){
 }
 function lifeDone(){
   const u=S.dest,job=S.job;
-  const rec={mode:MD().n,name:S.name,route:S.route,dest:u?u.n:'進学先なし',job:job?job.n:'',pref:S.birth||S.pref,g:S.gender,score:S.cur?S.cur.total:null,b:u?u.b:0,pol:S.pol?.length?S.pol.at(-1):'',fam:S.spouse?`既婚・子ども${S.kids.length}人`:'独身'};
+  const rec={mode:MD().n,name:S.name,route:S.route,dest:u?u.n:'進学先なし',job:job?job.n:'',pref:S.birth||S.pref,g:S.gender,score:S.cur?S.cur.total:null,b:u?u.b:0,pol:S.pol?.length?S.pol.at(-1):'',fam:S.lifeSkip?'':S.spouse?`既婚・子ども${S.kids.length}人`:'独身'};
   try{localStorage.setItem(RK,JSON.stringify([rec,...loadRec()].slice(0,50)))}catch(e){}
   S.scene='final';render();scrollTo(0,0);
   if(S.cleared){sfx('ending_clear');confetti(220);flash('rainbow')}else{sfx('ending_normal');confetti(60)}
 }
 // ===== 結果をシェア（X・LINE・コピー） =====
 // 共有するURL。claude.ai で開いているときは公開版のリンク、自分のサイトに置いたときはそのページのURLになる
-const SHARE_URL='https://claude.ai/artifact/FZb2cnfdCGBNhAC7GgVoQZ';
+const SHARE_URL='https://sakananiku2525.github.io/goukaku-slot47/';
 const shareURL=()=>{try{const h=location.hostname;return(location.protocol==='file:'||!h||/claude|anthropic|usercontent|sandbox/.test(h))?SHARE_URL:location.origin+location.pathname}catch(e){return SHARE_URL}};
 function shareText(){const u=S.dest,j=S.job;
   return`【合格スロット47${S.daily?` 今日の挑戦 ${dailyLabel()}｜${fmt(dailyScore())}点`:''}】${MD().n}で${u?`${u.u} ${u.f}に${S.route&&S.route!=='現役'?S.route+'で':''}進学`:'進学先なし'}${S.cur?`（共通テスト${S.cur.total}点）`:''}${j?`、${j.n}に就職！`:'…'}\n${esc(S.birth||S.pref||'')}生まれの人生、きみはどうなる？`}
+const GAME_SHARE='47都道府県のどこかに生まれて、受験も就活もスロットで決まる人生ゲーム「合格スロット47」';
+function gameShareHtml(){const url=shareURL(),e=encodeURIComponent;
+  return`<div class="share" style="margin-top:14px"><b>このゲームをシェア</b><a class="btn shx" href="https://twitter.com/intent/tweet?text=${e(GAME_SHARE)}&url=${e(url)}&hashtags=${e('合格スロット47')}" target="_blank" rel="noopener">Xでポスト</a><a class="btn shl" href="https://line.me/R/msg/text/?${e(GAME_SHARE+'\n'+url)}" target="_blank" rel="noopener">LINEで送る</a><button class="btn" type="button" id="gshcopy">URLをコピー</button></div>`}
 function shareHtml(){const t=shareText(),url=shareURL(),e=encodeURIComponent;
   return`<div class="share"><b>結果をシェア</b><a class="btn shx" href="https://twitter.com/intent/tweet?text=${e(t)}&url=${e(url)}&hashtags=${e('合格スロット47')}" target="_blank" rel="noopener">Xでポスト</a><a class="btn shl" href="https://line.me/R/msg/text/?${e(t+'\n'+url)}" target="_blank" rel="noopener">LINEで送る</a><button class="btn" type="button" id="shcopy">文章をコピー</button>${navigator.share?'<button class="btn" type="button" id="shmore">ほかのアプリ</button>':''}</div><textarea id="shtxt" class="shtxt" readonly hidden></textarea>`}
 function bindShare(){const t=shareText()+'\n'+shareURL()+' #合格スロット47';
@@ -6845,7 +6854,7 @@ function finalScene(){
 <span class="route">${esc(S.name||'きみ')}の人生 ・ ${MD().n} ・ ${esc(S.route||'現役')} ・ ${S.cleared?'クリア！':u?'大学':'受験生活おわり'}</span>
 <h1 tabindex="-1">${u?esc(u.u):'進学先なし'}</h1>${S.from?`<p style="margin:0;font-weight:800">（${esc(S.from.u)}から編入）</p>`:''}<p style="font-weight:800;font-size:18px;margin:0">${u?esc(u.f):'また別の人生で'}</p>
 ${j?`<p style="margin:18px 0 0;font-weight:800">${j.ind==='アイドル'?'そしてデビュー！':'そして就職先は'}${S.offers?`（内定${S.offers}社から選んだ）`:''}</p><h1 style="font-size:clamp(26px,7vw,44px);margin-top:4px">${esc(j.n)}</h1><p style="margin:0;font-weight:800">${esc(j.ind)}${S.grad?' ／ 院卒':''}${S.abroad?' ／ 留学経験あり':''}${S.repeat?` ／ 留年${S.repeat}回`:''}</p>`:''}
-${S.pol?.length?`<div class="facts" style="margin-bottom:-8px"><div style="grid-column:1/-1"><span>政治家</span><b>${S.pol.map(esc).join(' → ')}</b></div></div>`:''}<div class="facts"><div style="grid-column:1/-1"><span>家族</span><b>${S.spouse?`${esc(S.spouse)}と結婚${S.kids.length?` ／ 子ども ${S.kids.map(k=>esc(k.n)).join('・')}`:' ／ 子どもなし'}`:'独身'}</b></div><div><span>出身</span><b>${esc(S.birth||S.pref)}${S.birth&&S.pref!==S.birth?` → ${esc(S.pref)}`:''}</b></div><div><span>性別</span><b>${gLab(S.gender)}</b></div>
+${S.pol?.length?`<div class="facts" style="margin-bottom:-8px"><div style="grid-column:1/-1"><span>政治家</span><b>${S.pol.map(esc).join(' → ')}</b></div></div>`:''}<div class="facts">${S.lifeSkip?'':`<div style="grid-column:1/-1"><span>家族</span><b>${S.spouse?`${esc(S.spouse)}と結婚${S.kids.length?` ／ 子ども ${S.kids.map(k=>esc(k.n)).join('・')}`:' ／ 子どもなし'}`:'独身'}</b></div>`}<div><span>出身</span><b>${esc(S.birth||S.pref)}${S.birth&&S.pref!==S.birth?` → ${esc(S.pref)}`:''}</b></div><div><span>性別</span><b>${gLab(S.gender)}</b></div>
 ${S.rival?`<div><span>ライバル</span><b>${esc(S.rival.n)}（${S.rival.w}勝${S.rival.l}敗）${S.rival.u?' ／ '+esc(S.rival.u):''}${S.rival.job?' → '+esc(S.rival.job):''}</b></div>`:''}${S.lawU?`<div><span>法科大学院</span><b>${esc(S.lawU.u)}</b></div>`:''}${S.gradU?`<div><span>大学院</span><b>${esc(S.gradU.u)}（${S.gradType==='D'?'博士':'修士'}）</b></div>`:''}<div><span>出身高校</span><b>${esc(S.school)}</b></div>${S.habits?.length?`<div><span>習慣</span><b>${S.habits.map(h=>HABIT[h].n).join('・')}</b></div>`:''}<div><span>${S.cur?'最後の共通テスト':'大学入試'}</span><b>${S.cur?fmt(S.cur.total)+'点':u?.isHS?'受けていない':S.recType==='shitei'?'指定校推薦':S.recType==='tobi'?'飛び入学':S.recType==='kikoku'?(S.dest?.ty==='w'?'海外大学（現地出願）':'帰国生入試'):'内部推薦'}</b></div>
 ${S.attempts.length>1?`<div style="grid-column:1/-1"><span>共通テストの推移</span><b>${S.attempts.map(a=>`${rlab(a.round)} ${a.total}`).join(' → ')}</b></div>`:''}<div><span>${dv!=null?'50万人中':'就活力'}</span><b>${dv!=null?fmt(rankOf(dv))+'位':jpD(S.jp)}</b></div><div><span>志望</span><b>${S.track?TRACK[S.track]:'—'}</b></div></div></div>
 <div class="acts"><button class="btn p" type="button" id="again">もう一度うまれる</button><button class="btn y" type="button" id="tohome">タイトル（ホーム）に戻る</button><button class="btn" type="button" id="rec2">記録を見る</button></div>
